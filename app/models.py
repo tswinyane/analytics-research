@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -77,6 +77,20 @@ class HarvestRun(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime)
     error_message: Mapped[str | None] = mapped_column(Text)
+
+
+class WorkSdg(Base):
+    """A publication's link to one of the 17 UN Sustainable Development Goals
+    (see app/services/sdgs.py; rebuilt by scripts/build_work_sdgs.py and harvests)."""
+
+    __tablename__ = "work_sdgs"
+    __table_args__ = (UniqueConstraint("work_id", "sdg", name="uq_work_sdg"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    work_id: Mapped[int] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), nullable=False, index=True)
+    sdg: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)  # openalex | explicit | keywords
+    score: Mapped[float | None] = mapped_column(Float)
 
 
 class HarvestState(Base):

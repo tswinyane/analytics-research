@@ -28,6 +28,7 @@ from app.services.affiliation import (
     refresh_current_status,
     refresh_link_affiliations,
 )
+from app.services.sdgs import ensure_work_sdgs_table, refresh_recent_work_sdgs
 from app.services.author_names import (
     canonicalize_author_names,
     standardize_openalex_authors,
@@ -125,6 +126,21 @@ class IngestionPipeline:
                 session.rollback()
             finally:
                 session.close()
+        # Classify new/updated publications into the UN SDGs (SDG page).
+        session = SessionLocal()
+        try:
+            state = self._get_source_state(session, "sdg_classification") or {}
+            since = datetime.fromisoformat(state["last_run"]) if state.get("last_run") else None
+            started = datetime.utcnow()
+            summary["sdg_classification"] = refresh_recent_work_sdgs(session, since)
+            self._save_source_state(session, "sdg_classification", {"last_run": started.isoformat()})
+            session.commit()
+            logger.info("SDG classification: %s", summary["sdg_classification"])
+        except Exception:
+            logger.exception("SDG classification failed")
+            session.rollback()
+        finally:
+            session.close()
         self._clear_analytics_cache()
         return summary
 
@@ -133,6 +149,7 @@ class IngestionPipeline:
         Researcher.__table__.create(bind=engine, checkfirst=True)
         ResearcherWork.__table__.create(bind=engine, checkfirst=True)
         ensure_researcher_work_affiliation_column(engine)
+        ensure_work_sdgs_table(engine)
 
     def _reset_harvest_states(self, source_names: list[str]) -> None:
         session = SessionLocal()

@@ -335,6 +335,37 @@ def research_fields(
     )
 
 
+@router.get("/sdgs")
+def sdg_overview(
+    publication_year: list[int] | None = Query(default=None),
+    publication_years: str | None = None,
+) -> dict:
+    """The 17 UN Sustainable Development Goals with their publication counts."""
+    return analytics.sdg_overview(_parse_publication_years(publication_year, publication_years))
+
+
+@router.get("/sdgs/{goal}/publications")
+def sdg_publications(
+    goal: int,
+    page: int = 1,
+    page_size: int = 10,
+    search: str | None = None,
+    publication_year: list[int] | None = Query(default=None),
+    publication_years: str | None = None,
+) -> dict:
+    """Publications related to one SDG, newest first, paginated."""
+    try:
+        return analytics.sdg_publications(
+            goal,
+            page=page,
+            page_size=page_size,
+            search=search,
+            publication_years=_parse_publication_years(publication_year, publication_years),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @router.get("/researchers/profile")
 def researcher_profile(
     researcher: str,

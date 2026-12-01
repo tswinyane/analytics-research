@@ -109,5 +109,17 @@ export const fetchResearcherProfile = async (researcher, filters = {}, options =
     options,
   );
 
+export const fetchSdgOverview = async (filters = {}) =>
+  getJson(buildPath("/api/sdgs", { publicationYears: filters.publicationYears }));
+
+export const fetchSdgPublications = async (goal, filters = {}) =>
+  getJson(
+    buildPath(`/api/sdgs/${goal}/publications`, { publicationYears: filters.publicationYears }, {
+      page: filters.page ?? 1,
+      page_size: filters.pageSize ?? 10,
+      search: filters.search || undefined,
+    }),
+  );
+
 export const articleMetadataDownloadPath = (filters = {}) =>
   buildPath("/api/publications/article-metadata/download", filters);

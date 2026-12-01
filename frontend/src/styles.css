@@ -1118,3 +1118,151 @@ tbody tr:hover {
     padding-right: 16px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   SDG page: the 17 UN goals as coloured tiles (official goal colours)
+   --------------------------------------------------------------------------- */
+.sdg-panel {
+  margin-bottom: 18px;
+}
+
+.sdg-subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.sdg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.sdg-tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr auto;
+  column-gap: 10px;
+  min-height: 150px;
+  padding: 14px;
+  border: none;
+  border-radius: 6px;
+  background: var(--sdg-color);
+  color: #ffffff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.sdg-tile:hover,
+.sdg-tile:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
+  outline: none;
+}
+
+.sdg-tile:focus-visible {
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px var(--sdg-color);
+}
+
+.sdg-tile-number {
+  grid-row: 1 / span 2;
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sdg-tile-title {
+  align-self: start;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+.sdg-tile-count {
+  grid-column: 1 / -1;
+  align-self: end;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  font-size: 0.82rem;
+}
+
+.sdg-tile-count strong {
+  font-size: 1.35rem;
+}
+
+.sdg-modal-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  margin: -20px -20px 16px;
+  padding: 16px 20px;
+  border-radius: 12px 12px 0 0;
+  background: var(--sdg-color);
+  color: #ffffff;
+}
+
+.sdg-modal-header h2 {
+  margin: 0;
+  color: #ffffff;
+}
+
+.sdg-modal-header p {
+  margin: 4px 0 0;
+  opacity: 0.9;
+}
+
+.sdg-modal-number {
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sdg-modal-header .icon-button {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.sdg-search {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 720px) {
+  .sdg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sdg-tile {
+    min-height: 120px;
+    padding: 10px;
+    column-gap: 6px;
+  }
+
+  .sdg-tile-number {
+    font-size: 1.7rem;
+  }
+
+  .sdg-tile-title {
+    font-size: 0.72rem;
+  }
+
+  .sdg-modal-header {
+    margin: -20px -20px 12px;
+    padding: 12px 14px;
+  }
+
+  .sdg-modal-number {
+    font-size: 1.6rem;
+  }
+}

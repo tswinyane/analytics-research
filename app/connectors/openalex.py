@@ -450,7 +450,6 @@ class OpenAlexConnector(BaseConnector):
             "display_name": item.get("display_name"),
             "publication_year": item.get("publication_year"),
             "publication_date": item.get("publication_date"),
-            "created_date": item.get("created_date"),
             "type": item.get("type"),
             "language": item.get("language"),
             "cited_by_count": item.get("cited_by_count"),
@@ -495,6 +494,15 @@ class OpenAlexConnector(BaseConnector):
             ],
             "updated_date": item.get("updated_date"),
             "created_date": item.get("created_date"),
+            # OpenAlex's SDG classification, used by the SDG page (app/services/sdgs.py).
+            "sustainable_development_goals": [
+                {
+                    "id": goal.get("id"),
+                    "display_name": goal.get("display_name"),
+                    "score": goal.get("score"),
+                }
+                for goal in item.get("sustainable_development_goals") or []
+            ],
         }
 
     def _clean_doi(self, doi: str | None) -> str | None:

@@ -11,6 +11,7 @@ from app.api.routes import analytics, router
 from app.config import settings
 from app.database import engine, init_db
 from app.services.affiliation import ensure_researcher_work_affiliation_column
+from app.services.sdgs import ensure_work_sdgs_table
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,7 @@ async def lifespan(_: FastAPI):
         logger.info("Skipping database schema initialization during application startup")
     try:
         await asyncio.to_thread(ensure_researcher_work_affiliation_column, engine)
+        await asyncio.to_thread(ensure_work_sdgs_table, engine)
     except Exception:
         logger.exception("Could not ensure researcher_works.at_institution column")
     warmup_task = asyncio.create_task(asyncio.to_thread(_warm_dashboard_cache_safely))

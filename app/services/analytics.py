@@ -14,7 +14,8 @@ from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.database import SessionLocal
-from app.models import AuthorAlias, HarvestRun, Researcher, ResearcherWork, SourceRecord, Work
+from app.services.sdgs import SDG_BY_NUMBER, SDG_GOALS, ensure_work_sdgs_table
+from app.models import AuthorAlias, HarvestRun, Researcher, ResearcherWork, SourceRecord, Work, WorkSdg
 from app.services.affiliation import (
     canonical_institution_name,
     counted_link_condition,
@@ -829,6 +830,123 @@ class AnalyticsService:
                 if name:
                     institution_keys.add(name.lower())
         return author_count > 1 or len(institution_keys) > 1
+
+    # ------------------------------------------------------------------ #
+    # SDG page: the 17 UN goals and their publications (app/services/sdgs.py)
+    # ------------------------------------------------------------------ #
+    def sdg_overview(self, publication_years: list[int] | tuple[int, ...] | None = None) -> dict:
+        ensure_work_sdgs_table(SessionLocal.kw["bind"])
+        selected_years = list(self._normalize_publication_years(publication_years))
+        session = SessionLocal()
+        try:
+            counts_query = (
+                select(
+                    WorkSdg.sdg,
+                    func.count(func.distinct(WorkSdg.work_id)),
+                    func.coalesce(func.sum(Work.citation_count), 0),
+                )
+                .join(Work, Work.id == WorkSdg.work_id)
+                .group_by(WorkSdg.sdg)
+            )
+            any_query = select(func.count(func.distinct(WorkSdg.work_id))).join(Work, Work.id == WorkSdg.work_id)
+            total_query = select(func.count(Work.id))
+            if selected_years:
+                counts_query = counts_query.where(Work.publication_year.in_(selected_years))
+                any_query = any_query.where(Work.publication_year.in_(selected_years))
+                total_query = total_query.where(Work.publication_year.in_(selected_years))
+            counts = {int(goal): (int(works or 0), int(cites or 0)) for goal, works, cites in session.execute(counts_query).all()}
+            with_any = int(session.execute(any_query).scalar() or 0)
+            total = int(session.execute(total_query).scalar() or 0)
+        finally:
+            session.close()
+        goals = [
+            {
+                "goal": number,
+                "title": title,
+                "color": color,
+                "publication_count": counts.get(number, (0, 0))[0],
+                "citation_count": counts.get(number, (0, 0))[1],
+            }
+            for number, title, color, _ in SDG_GOALS
+        ]
+        return {"goals": goals, "publications_with_sdg": with_any, "total_publications": total}
+
+    def sdg_publications(
+        self,
+        goal: int,
+        *,
+        page: int = 1,
+        page_size: int = 10,
+        search: str | None = None,
+        publication_years: list[int] | tuple[int, ...] | None = None,
+    ) -> dict:
+        ensure_work_sdgs_table(SessionLocal.kw["bind"])
+        if goal not in SDG_BY_NUMBER:
+            raise ValueError(f"Unknown SDG {goal}")
+        page = max(int(page or 1), 1)
+        page_size = min(max(int(page_size or 10), 1), 100)
+        selected_years = list(self._normalize_publication_years(publication_years))
+        filters = [WorkSdg.sdg == goal]
+        if selected_years:
+            filters.append(Work.publication_year.in_(selected_years))
+        clean_search = " ".join(str(search or "").split()).strip()
+        if clean_search:
+            filters.append(cast(Work.title, String).ilike(f"%{clean_search}%"))
+        session = SessionLocal()
+        try:
+            total = int(
+                session.execute(
+                    select(func.count(func.distinct(Work.id))).select_from(WorkSdg).join(Work, Work.id == WorkSdg.work_id).where(*filters)
+                ).scalar()
+                or 0
+            )
+            works = session.execute(
+                select(Work)
+                .join(WorkSdg, WorkSdg.work_id == Work.id)
+                .where(*filters)
+                .order_by(Work.publication_year.desc(), Work.citation_count.desc(), Work.id.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            ).scalars().unique().all()
+            sources = {
+                work_id: source
+                for work_id, source in session.execute(
+                    select(WorkSdg.work_id, WorkSdg.source).where(
+                        WorkSdg.sdg == goal, WorkSdg.work_id.in_([w.id for w in works] or [0])
+                    )
+                ).all()
+            }
+        finally:
+            session.close()
+        title, color = SDG_BY_NUMBER[goal]
+        total_pages = max((total + page_size - 1) // page_size, 1)
+        rows = []
+        for work in works:
+            authors = self._iter_author_entries(work.authors or [])
+            url = self._publication_url(work)
+            rows.append(
+                {
+                    "id": work.id,
+                    "title": work.title or "Untitled publication",
+                    "year": self._normalize_publication_year(work.publication_year),
+                    "journal": work.journal,
+                    "authors": authors[:6],
+                    "author_count": len(authors),
+                    "citations": work.citation_count or 0,
+                    "uri": url,
+                    "matched_by": sources.get(work.id),
+                }
+            )
+        return {
+            "goal": goal,
+            "title": title,
+            "color": color,
+            "rows": rows,
+            "total": total,
+            "page": min(page, total_pages),
+            "page_size": page_size,
+            "total_pages": total_pages,
+        }
 
     def _sdg_keywords_from_counts(self, keyword_counts: dict[str, int], limit: int | None = None) -> list[dict]:
         sdg_rows = [

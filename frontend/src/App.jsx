@@ -8,6 +8,7 @@ import {
 } from "./api/client";
 import BarList from "./components/BarList";
 import ColumnChart from "./components/ColumnChart";
+import SdgGoals from "./components/SdgGoals";
 import DataTable from "./components/DataTable";
 import MetricCard from "./components/MetricCard";
 import PieChart from "./components/PieChart";
@@ -38,7 +39,7 @@ const pages = [
   { id: "researchers", label: "Researchers" },
   { id: "publications", label: "Publications" },
   { id: "fields", label: "Research fields" },
-  { id: "sdgs", label: "SDG keywords" },
+  { id: "sdgs", label: "SDGs" },
 ];
 const pageIds = new Set(pages.map((page) => page.id));
 const pageFromPath = (pathname = window.location.pathname) => {
@@ -1024,6 +1025,10 @@ export default function App() {
               ]}
             />
           </section>
+        ) : null}
+
+        {selectedPage === "sdgs" ? (
+          <SdgGoals publicationYears={selectedPublicationYears} />
         ) : null}
 
         {selectedPage === "sdgs" ? (
