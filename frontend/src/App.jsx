@@ -1031,27 +1031,6 @@ export default function App() {
           <SdgGoals publicationYears={selectedPublicationYears} />
         ) : null}
 
-        {selectedPage === "sdgs" ? (
-          <section className="page-grid fields-layout">
-            <BarList
-              title="SDG keywords"
-              rows={(dashboard?.sdgKeywords ?? []).slice(0, 20)}
-              loading={dashboardLoading && !dashboard}
-              labelKey="keyword"
-              valueKey="count"
-            />
-            <DataTable
-              title="SDG keyword detail"
-              rows={dashboard?.sdgKeywords ?? []}
-              loading={dashboardLoading && !dashboard}
-              columns={[
-                { key: "keyword", label: "SDG keyword" },
-                { key: "count", label: "Publications" },
-              ]}
-            />
-          </section>
-        ) : null}
-
         {showPublicationYears ? (
           <div
             className="modal-backdrop"
